@@ -7,18 +7,22 @@
 //! the tunnel went away — live here, not in the page.
 
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use proxy_core::Settings;
 use proxy_ipc::protocol::{Request, Response, StatusSnapshot};
 use tauri::menu::{Menu, MenuItem};
+use tauri::image::Image;
 use tauri::tray::{MouseButton, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry};
 use tauri_plugin_notification::NotificationExt;
 
 use crate::client;
 
-const POLL_EVERY: Duration = Duration::from_secs(2);
+/// Short enough that the orange of a connection that takes about a second is
+/// still seen. Asking for the status costs the service next to nothing.
+const POLL_EVERY: Duration = Duration::from_millis(500);
 /// How long "Выход" waits for the service before closing anyway.
 const EXIT_DISCONNECT_LIMIT: Duration = Duration::from_secs(8);
 
@@ -30,6 +34,41 @@ static BUSY: AtomicBool = AtomicBool::new(false);
 struct Tray {
     icon: TrayIcon<Wry>,
     toggle: MenuItem<Wry>,
+    /// What the icon shows now, so it is only replaced when it changes.
+    shown: Mutex<Light>,
+}
+
+/// The colour behind the mask: the state of the protection at a glance.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Light {
+    /// White: the tunnel is off.
+    Off,
+    /// Orange: on its way up or down.
+    Busy,
+    /// Green: connected.
+    On,
+    /// Red: something is wrong, whatever it is.
+    Trouble,
+}
+
+fn light(kind: &str) -> Light {
+    match kind {
+        "disconnected" => Light::Off,
+        "connecting" | "disconnecting" => Light::Busy,
+        "connected" => Light::On,
+        // Reconnecting means the internet has just stopped working; an
+        // unknown state or a silent service is no better.
+        _ => Light::Trouble,
+    }
+}
+
+fn picture(light: Light) -> Image<'static> {
+    match light {
+        Light::Off => tauri::include_image!("icons/tray/off.png"),
+        Light::Busy => tauri::include_image!("icons/tray/busy.png"),
+        Light::On => tauri::include_image!("icons/tray/on.png"),
+        Light::Trouble => tauri::include_image!("icons/tray/error.png"),
+    }
 }
 
 pub fn show_window(app: &AppHandle) {
@@ -45,7 +84,8 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     let quit = MenuItem::with_id(app, "quit", "Выход", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&toggle, &quit])?;
 
-    let mut builder = TrayIconBuilder::new()
+    let builder = TrayIconBuilder::new()
+        .icon(picture(Light::Off))
         .tooltip("proxyapp")
         .menu(&menu)
         // Otherwise the first click of a double click opens the menu.
@@ -64,12 +104,13 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
                 show_window(tray.app_handle());
             }
         });
-    if let Some(image) = app.default_window_icon() {
-        builder = builder.icon(image.clone());
-    }
     let icon = builder.build(app)?;
 
-    app.manage(Tray { icon, toggle });
+    app.manage(Tray {
+        icon,
+        toggle,
+        shown: Mutex::new(Light::Off),
+    });
     tauri::async_runtime::spawn(watch(app.clone()));
     Ok(())
 }
@@ -150,7 +191,7 @@ async fn watch(app: AppHandle) {
         match current_status().await {
             Ok(status) => {
                 let kind = status.state.kind.clone();
-                apply(&app, toggle_label(&kind), tooltip(&kind));
+                apply(&app, toggle_label(&kind), tooltip(&kind), light(&kind));
                 if let Some(before) = &previous {
                     if let Some((title, body)) =
                         announcement(before, &kind, status.last_error.as_deref())
@@ -162,16 +203,26 @@ async fn watch(app: AppHandle) {
                 }
                 previous = Some(kind);
             }
-            Err(_) => apply(&app, "Включить", "proxyapp — служба не отвечает"),
+            Err(_) => apply(
+                &app,
+                "Включить",
+                "proxyapp — служба не отвечает",
+                Light::Trouble,
+            ),
         }
         tokio::time::sleep(POLL_EVERY).await;
     }
 }
 
-fn apply(app: &AppHandle, label: &str, hint: &str) {
+fn apply(app: &AppHandle, label: &str, hint: &str, light: Light) {
     if let Some(tray) = app.try_state::<Tray>() {
         let _ = tray.toggle.set_text(label);
         let _ = tray.icon.set_tooltip(Some(hint));
+        if let Ok(mut shown) = tray.shown.lock() {
+            if *shown != light && tray.icon.set_icon(Some(picture(light))).is_ok() {
+                *shown = light;
+            }
+        }
     }
 }
 
@@ -247,6 +298,16 @@ mod tests {
         }
         for kind in ["disconnected", "failed", "disconnecting"] {
             assert_eq!(toggle_label(kind), "Включить", "{kind}");
+        }
+    }
+
+    #[test]
+    fn the_colour_follows_the_state() {
+        assert_eq!(light("disconnected"), Light::Off);
+        assert_eq!(light("connecting"), Light::Busy);
+        assert_eq!(light("connected"), Light::On);
+        for bad in ["reconnecting", "failed", "что-то новое"] {
+            assert_eq!(light(bad), Light::Trouble, "{bad}");
         }
     }
 
