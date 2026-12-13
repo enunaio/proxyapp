@@ -48,18 +48,13 @@ Invoke-Tool cargo @('run', '-q', '-p', 'proxy-update', '--example', 'release_too
 # передаётся аргументом программы.
 $env:GCM_INTERACTIVE = 'never'
 $env:GIT_TERMINAL_PROMPT = '0'
-# Запрос пишется байтами: конвейер PowerShell 5.1 добавляет в начало метку
-# кодировки, и git не узнаёт поле protocol.
-$info = New-Object Diagnostics.ProcessStartInfo 'git', 'credential fill'
-$info.RedirectStandardInput = $true
-$info.RedirectStandardOutput = $true
-$info.UseShellExecute = $false
-$git = [Diagnostics.Process]::Start($info)
-$request = [Text.Encoding]::ASCII.GetBytes("protocol=https`nhost=github.com`n`n")
-$git.StandardInput.BaseStream.Write($request, 0, $request.Length)
-$git.StandardInput.Close()
-$answer = $git.StandardOutput.ReadToEnd() -split "`r?`n"
-$git.WaitForExit()
+# Запрос (в нём нет секретов) отдаётся из файла через cmd: при передаче из
+# PowerShell 5.1 в начало потока попадает метка кодировки, и git не узнаёт поле
+# protocol.
+$request = Join-Path $env:TEMP 'proxyapp-credential-request.txt'
+[IO.File]::WriteAllBytes($request, [Text.Encoding]::ASCII.GetBytes("protocol=https`nhost=github.com`n`n"))
+$answer = cmd.exe /c "git credential fill < `"$request`""
+Remove-Item $request -ErrorAction SilentlyContinue
 $token = ($answer | Where-Object { $_ -like 'password=*' }) -replace '^password=', ''
 if (-not $token) { throw 'в хранилище Git нет токена GitHub' }
 $headers = @{ Authorization = "Bearer $token"; Accept = 'application/vnd.github+json'; 'User-Agent' = 'proxyapp-release' }
