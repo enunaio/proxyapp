@@ -51,6 +51,8 @@ pub struct Settings {
     /// Let the machine keep talking to printers, NAS and other local hosts.
     pub allow_lan: bool,
     pub notifications: bool,
+    /// Fetch new releases and install them while nothing is connected.
+    pub auto_update: bool,
     pub theme: Theme,
     pub active_profile: Option<String>,
 }
@@ -68,6 +70,7 @@ impl Default for Settings {
             ipv6_mode: Ipv6Mode::Block,
             allow_lan: true,
             notifications: true,
+            auto_update: true,
             theme: Theme::Dark,
             active_profile: None,
         }

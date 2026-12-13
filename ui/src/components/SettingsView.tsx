@@ -224,6 +224,15 @@ export default function SettingsView({ settings, status, onChanged, onError }: P
         />
       </Group>
 
+      <Group title="Обновления">
+        <Switch
+          label="Обновлять автоматически"
+          hint="Новая версия скачивается с GitHub, проверяется по подписи и ставится, когда туннель выключен."
+          checked={draft.auto_update}
+          onChange={toggle("auto_update")}
+        />
+      </Group>
+
       <p className="px-1 pb-2 text-[11px] leading-relaxed text-ink-faint">
         {saving ? "Сохраняю…" : "Изменения применяются сразу."}
         {status?.lockdown_active

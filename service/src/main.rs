@@ -15,6 +15,7 @@
 mod ipc_server;
 mod orchestrator;
 mod store;
+mod updater;
 #[cfg(windows)]
 mod winservice;
 
@@ -42,6 +43,14 @@ fn main() -> Result<()> {
         }
         "--release-lockdown" => release_lockdown(),
         "--status" => show_status(),
+        // The three below are what an update needs to decide and to verify.
+        "--is-idle" => std::process::exit(if is_idle() { 0 } else { 1 }),
+        "--health" => {
+            let expected = args.get(1).cloned().unwrap_or_else(|| VERSION.to_string());
+            let ok = runtime()?.block_on(answers_as(&expected));
+            std::process::exit(if ok { 0 } else { 1 })
+        }
+        "--check-update" => runtime()?.block_on(check_update()),
         "--install" => {
             #[cfg(windows)]
             {
@@ -143,7 +152,15 @@ pub async fn run_service_body(
         engine,
     );
 
+    let pending = updater::Pending::default();
+    let updating = tokio::spawn(updater::run(
+        Arc::clone(&store),
+        handle.clone(),
+        Arc::clone(&pending),
+    ));
+
     let server = Arc::new(ipc_server::Server {
+        pending_update: pending,
         store,
         platform,
         orchestrator: handle.clone(),
@@ -165,6 +182,7 @@ pub async fn run_service_body(
 
     handle.shutdown().await;
     serving.abort();
+    updating.abort();
     task.abort();
     Ok(())
 }
@@ -277,6 +295,59 @@ fn stop_running_service() -> bool {
     }
     #[cfg(not(windows))]
     false
+}
+
+/// Nothing connected, nothing blocked, nothing asking to be: safe to replace
+/// the program.
+fn is_idle() -> bool {
+    let platform = NativePlatform::new();
+    let quiet = matches!(platform.lockdown_state(), Ok(s) if !s.active)
+        && matches!(
+            platform.find_interface(proxy_engine::TUN_INTERFACE_NAME),
+            Ok(None)
+        );
+    quiet && Store::open(&data_dir()).is_ok_and(|s| !s.state().lockdown_wanted)
+}
+
+/// Whether a running service answers on the pipe and is of this version.
+async fn answers_as(expected: &str) -> bool {
+    use proxy_ipc::protocol::{Request, Response, PROTOCOL_VERSION};
+    use proxy_ipc::transport;
+
+    let attempt = async {
+        let client = transport::connect(proxy_ipc::transport::PIPE_NAME).await.ok()?;
+        let (read, mut write) = tokio::io::split(client);
+        let hello = serde_json::to_string(&Request::Hello {
+            version: PROTOCOL_VERSION,
+        })
+        .ok()?;
+        transport::write_message(&mut write, &hello).await.ok()?;
+        let line = transport::read_message(&mut tokio::io::BufReader::new(read))
+            .await
+            .ok()??;
+        match serde_json::from_str(&line).ok()? {
+            Response::Hello {
+                service_version, ..
+            } => Some(service_version == expected),
+            _ => None,
+        }
+    };
+    matches!(
+        tokio::time::timeout(std::time::Duration::from_secs(5), attempt).await,
+        Ok(Some(true))
+    )
+}
+
+/// Finds, downloads and verifies the latest release without installing it.
+async fn check_update() -> Result<()> {
+    println!("установлена версия {VERSION}");
+    let target = data_dir().join("updates").join("check");
+    match updater::fetch(&target).await? {
+        Some(found) => println!("есть версия {}: скачана, подпись сходится", found.version),
+        None => println!("новее нет"),
+    }
+    let _ = std::fs::remove_dir_all(target);
+    Ok(())
 }
 
 fn show_status() -> Result<()> {

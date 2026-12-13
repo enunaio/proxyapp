@@ -47,6 +47,12 @@ export default function Dashboard({ status, profile, onError, onProfilesTab }: P
 
   return (
     <div className="space-y-3">
+      {status?.update_available && (
+        <p className="card px-4 py-2.5 text-[12px] text-ink-muted">
+          Скачана версия {status.update_available}. Она установится сама, когда туннель
+          будет выключен.
+        </p>
+      )}
       <section className="card px-5 py-6 text-center">
         <p className="text-[11px] uppercase tracking-[0.14em] text-ink-faint">
           Состояние подключения

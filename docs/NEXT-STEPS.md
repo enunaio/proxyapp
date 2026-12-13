@@ -12,6 +12,25 @@
 этой машине** (перезагрузка со строгим режимом и другие), и **решения, которые
 принадлежат владельцу** (git, подпись кода, автообновление, macOS).
 
+## Выпуск на GitHub и автообновление
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\set-version.ps1 0.2.2
+git commit -am "Версия 0.2.2"; git push
+powershell -ExecutionPolicy Bypass -File scripts\publish-release.ps1 -Notes "что нового"
+```
+
+**Ключ подписи** лежит в `%USERPROFILE%\.proxyapp-release` владельца (DPAPI), в
+проекте только открытая часть `crates/proxy-update/release.pub`. Потеря ключа —
+установленные копии перестанут получать обновления; утечка — кто угодно сможет
+выполнить код от SYSTEM на всех копиях. Резервная копия:
+
+```powershell
+cargo run -p proxy-update --example release_tool -- export E:\proxyapp-signing.key
+```
+
+Журнал установки обновления на машине: `C:\ProgramData\proxyapp\updates\apply.log`.
+
 ## Как выпустить новую версию
 
 ```powershell

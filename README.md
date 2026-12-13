@@ -3,6 +3,9 @@
 Клиент, который заворачивает весь трафик компьютера в личный SOCKS5-прокси на
 вашем VPS и не выпускает трафик напрямую, когда туннеля нет.
 
+**Скачать:** [последняя версия](https://github.com/enunaio/proxyapp/releases/latest) — архив
+`proxyapp-…-win-x64.zip`: распаковать и запустить `install.cmd`.
+
 Для пользователя: [docs/USER-GUIDE.md](docs/USER-GUIDE.md). Состояние
 разработки и что делать дальше: [docs/NEXT-STEPS.md](docs/NEXT-STEPS.md).
 

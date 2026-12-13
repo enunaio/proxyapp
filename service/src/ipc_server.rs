@@ -27,6 +27,7 @@ pub struct Server {
     pub orchestrator: Handle,
     pub service_version: String,
     pub engine_version: Option<String>,
+    pub pending_update: crate::updater::Pending,
 }
 
 impl Server {
@@ -127,7 +128,12 @@ impl Server {
         match request {
             Request::Hello { .. } => Response::error("приветствие уже состоялось"),
 
-            Request::Status => Response::Status(Box::new(self.orchestrator.status())),
+            Request::Status => {
+                let mut status = self.orchestrator.status();
+                status.update_available =
+                    self.pending_update.lock().ok().and_then(|v| v.clone());
+                Response::Status(Box::new(status))
+            }
 
             Request::Connect { profile_id } => {
                 if self.store.profile(&profile_id).is_none() {

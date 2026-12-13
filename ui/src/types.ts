@@ -41,6 +41,7 @@ export interface StatusSnapshot {
   state: ConnectionStateDto;
   active_profile: ProxyProfile | null;
   public_ip: string | null;
+  update_available?: string | null;
   lockdown_active: boolean;
   lockdown_filter_count: number;
   strict_kill_switch: boolean;
@@ -66,6 +67,7 @@ export interface Settings {
   ipv6_mode: Ipv6Mode;
   allow_lan: boolean;
   notifications: boolean;
+  auto_update: boolean;
   theme: Theme;
   active_profile: string | null;
 }

@@ -1,0 +1,20 @@
+[package]
+name = "proxy-update"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+hex.workspace = true
+ed25519-dalek = "2"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+
+# Нужен только инструменту выпуска: ключ подписи хранится через DPAPI.
+[dev-dependencies]
+proxy-core = { path = "../proxy-core" }
+proxy-platform = { path = "../proxy-platform" }
+getrandom = "0.2"

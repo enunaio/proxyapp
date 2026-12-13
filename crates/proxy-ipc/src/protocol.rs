@@ -106,6 +106,9 @@ pub struct StatusSnapshot {
     /// connection is wanted. What `public_ip` is compared against: the
     /// profile's host may be a name, and a name never equals an address.
     pub server_ip: Option<String>,
+    /// A verified newer version waiting for the tunnel to be off.
+    #[serde(default)]
+    pub update_available: Option<String>,
     pub lockdown_active: bool,
     pub lockdown_filter_count: u32,
     pub strict_kill_switch: bool,

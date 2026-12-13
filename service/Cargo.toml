@@ -13,6 +13,7 @@ proxy-core = { path = "../crates/proxy-core" }
 proxy-platform = { path = "../crates/proxy-platform" }
 proxy-ipc = { path = "../crates/proxy-ipc" }
 proxy-engine = { path = "../crates/proxy-engine" }
+proxy-update = { path = "../crates/proxy-update" }
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true

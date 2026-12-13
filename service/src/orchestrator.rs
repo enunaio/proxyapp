@@ -869,6 +869,7 @@ impl Orchestrator {
             state: ConnectionStateDto::from(self.machine.state()),
             active_profile: self.active.clone(),
             public_ip: self.public_ip.clone(),
+            update_available: None,
             server_ip: match self.machine.state() {
                 ConnectionState::Disconnected => None,
                 _ => self.server_ip.map(|ip| ip.to_string()),
