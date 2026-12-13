@@ -1,0 +1,96 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-surface-base text-ink-normal antialiased;
+    /* Окно приложения, а не веб-страница: выделение текста мышью и
+       перетаскивание ссылок только мешают. Поля ввода исключены ниже. */
+    user-select: none;
+    -webkit-user-select: none;
+    overflow: hidden;
+  }
+
+  input,
+  textarea,
+  [data-selectable] {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  /* Полоса прокрутки под тёмное оформление: стандартная светлая режет глаз. */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-surface-border;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-ink-faint;
+  }
+
+  /* Видимый фокус с клавиатуры — и только с клавиатуры. */
+  :focus-visible {
+    @apply outline-none ring-2 ring-accent/70 ring-offset-2 ring-offset-surface-base;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-surface-border bg-surface-card;
+  }
+
+  .row-label {
+    @apply text-[13px] text-ink-muted;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2
+           text-[13px] font-medium transition-colors duration-150
+           disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .btn-primary {
+    @apply btn bg-accent text-white hover:bg-accent/90;
+  }
+
+  .btn-ghost {
+    @apply btn border border-surface-border text-ink-normal hover:bg-surface-hover;
+  }
+
+  .btn-danger {
+    @apply btn border border-state-bad/40 text-state-bad hover:bg-state-bad/10;
+  }
+
+  .field {
+    @apply w-full rounded-xl border border-surface-border bg-surface-raised px-3 py-2
+           text-[13px] text-ink-bright placeholder:text-ink-faint
+           focus:border-accent/60 focus:outline-none;
+  }
+}
+
+/* Движение гасится, если человек попросил об этом в системе. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

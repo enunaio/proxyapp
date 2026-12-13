@@ -1,0 +1,47 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "proxyapp",
+  "version": "0.1.0",
+  "identifier": "net.proxyapp.client",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5183",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "visible": false,
+        "title": "proxyapp",
+        "width": 440,
+        "height": 800,
+        "minWidth": 400,
+        "minHeight": 620,
+        "resizable": true,
+        "center": true,
+        "decorations": true,
+        "theme": "Dark",
+        "backgroundColor": "#0e1013"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; font-src 'self' data:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"],
+    "publisher": "proxyapp",
+    "shortDescription": "Личный защищённый туннель",
+    "longDescription": "Направляет весь трафик компьютера через личный прокси и блокирует прямые соединения, когда туннеля нет.",
+    "windows": {
+      "nsis": {
+        "installMode": "perMachine",
+        "languages": ["Russian"]
+      }
+    }
+  }
+}

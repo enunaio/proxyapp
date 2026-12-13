@@ -1,0 +1,32 @@
+[package]
+name = "proxyapp-ui"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Интерфейс proxyapp"
+
+[lib]
+name = "proxyapp_ui_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+proxy-core = { path = "../../crates/proxy-core" }
+proxy-ipc = { path = "../../crates/proxy-ipc" }
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-notification = "2"
+tauri-plugin-single-instance = "2"
+winreg = "0.52"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "time"] }
+
+[profile.release]
+# Меньше размер установщика; скорость интерфейсу не нужна.
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

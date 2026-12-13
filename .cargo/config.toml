@@ -1,0 +1,5 @@
+# Link the Visual C++ runtime into the executables. Without this the service
+# needs vcruntime140.dll, which a developer machine has and a freshly
+# installed Windows may not: the program would install and never start.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

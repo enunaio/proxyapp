@@ -1,0 +1,64 @@
+{
+  "_комментарий": [
+    "Описание сторонних бинарников: откуда брать и чем они должны оказаться.",
+    "Хеши зафиксированы намеренно. Скрипт scripts\\fetch-vendor.ps1 сверяет их",
+    "при загрузке, а служба — ещё раз перед каждым запуском ядра, поэтому",
+    "подменённый файл не стартует.",
+    "Поднять версию: заменить url, sha256 архива и хеши файлов внутри него."
+  ],
+  "packages": [
+    {
+      "name": "sing-box",
+      "version": "1.14.8",
+      "license": "GPL-3.0",
+      "source": "https://github.com/SagerNet/sing-box",
+      "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.8/sing-box-1.14.8-windows-amd64.zip",
+      "archive_sha256": "2d92eebbfe43cba7830eabac506309a97bf7ba6b2e8ba54543dc49baf3fb84f6",
+      "archive_size": 33245495,
+      "files": [
+        {
+          "from": "sing-box-1.14.8-windows-amd64/sing-box.exe",
+          "to": "sing-box.exe",
+          "sha256": "3d017d140f8036abbadb1d66da82511a79db26312e46b2df03f19ec89f5cec1f",
+          "size": 82584576
+        },
+        {
+          "from": "sing-box-1.14.8-windows-amd64/libcronet.dll",
+          "to": "libcronet.dll",
+          "sha256": "605af9efeb8daeab3926f6c3f34e0f075edf31645e2952be2e2a5dca13a97fc2",
+          "size": 9901056
+        },
+        {
+          "from": "sing-box-1.14.8-windows-amd64/LICENSE",
+          "to": "sing-box-LICENSE.txt",
+          "sha256": "bb3805862b583aee73ad6f7805ec634747a37257a637a3069857843f05ea589c",
+          "size": 808
+        }
+      ]
+    },
+    {
+      "name": "wintun",
+      "version": "0.14.1",
+      "license": "GPL-2.0 / проприетарная, см. LICENSE",
+      "source": "https://www.wintun.net/",
+      "url": "https://www.wintun.net/builds/wintun-0.14.1.zip",
+      "archive_sha256": "07c256185d6ee3652e09fa55c0b673e2624b565e02c4b9091c79ca7d2f24ef51",
+      "archive_size": 750540,
+      "_зачем": "sing-box создаёт TUN-интерфейс через wintun.dll; в его архиве этой библиотеки нет",
+      "files": [
+        {
+          "from": "wintun/bin/amd64/wintun.dll",
+          "to": "wintun.dll",
+          "sha256": "e5da8447dc2c320edc0fc52fa01885c103de8c118481f683643cacc3220dafce",
+          "size": 427552
+        },
+        {
+          "from": "wintun/LICENSE.txt",
+          "to": "wintun-LICENSE.txt",
+          "sha256": "183adac21e7d96c508c8fd34d394b7b6708bc81564ad1bad61ab66143a008cd2",
+          "size": 5431
+        }
+      ]
+    }
+  ]
+}

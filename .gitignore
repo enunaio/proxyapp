@@ -1,0 +1,12 @@
+/target
+**/node_modules
+/ui/dist
+/vendor/*
+!/vendor/manifest.json
+/dist
+*.log
+.env
+/testdata
+# Кеш сборки окна и сгенерированные схемы Tauri
+/ui/src-tauri/target
+/ui/src-tauri/gen
