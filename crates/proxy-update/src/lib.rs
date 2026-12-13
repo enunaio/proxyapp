@@ -179,7 +179,11 @@ fn client() -> Result<reqwest::Client> {
     reqwest::Client::builder()
         .user_agent("proxyapp-updater")
         .https_only(true)
-        .timeout(Duration::from_secs(300))
+        .connect_timeout(Duration::from_secs(30))
+        // Limits silence, not the whole transfer: 35 MB over a slow line takes
+        // many minutes, and a fixed total would cut it off every time.
+        .read_timeout(Duration::from_secs(90))
+        .timeout(Duration::from_secs(60 * 60))
         .build()
         .context("не создать HTTP-клиент")
 }

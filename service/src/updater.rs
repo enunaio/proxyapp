@@ -22,6 +22,8 @@ const APPLY_SCRIPT: &str = include_str!("../apply-update.ps1");
 
 const FIRST_CHECK: Duration = Duration::from_secs(60);
 const CHECK_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
+/// After a failed check: the line may simply have been down.
+const RETRY_AFTER: Duration = Duration::from_secs(15 * 60);
 const TICK: Duration = Duration::from_secs(30);
 
 /// Version waiting to be installed, shared with the status answers.
@@ -77,7 +79,10 @@ pub async fn run(store: Arc<Store>, handle: Handle, pending: Pending) {
                 }
                 Ok(_) => tracing::debug!("обновлений нет"),
                 // Normal when offline, or when strict mode blocks the network.
-                Err(e) => tracing::info!(error = %e, "проверить обновления не удалось"),
+                Err(e) => {
+                    next_check = Instant::now() + RETRY_AFTER;
+                    tracing::info!(error = %format!("{e:#}"), "проверить обновления не удалось");
+                }
             }
         }
 
@@ -100,6 +105,7 @@ pub async fn fetch(target: &Path) -> Result<Option<Staged>> {
     let Some(available) = proxy_update::check(current).await? else {
         return Ok(None);
     };
+    tracing::info!(version = %available.version, "есть новая версия, скачиваю");
     Ok(Some(
         proxy_update::download(&available, current, target).await?,
     ))
